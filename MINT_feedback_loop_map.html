@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MINT Ecosystem — Feedback Loop System Map</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f5f4f0;
+    --color-text-primary: #1a1a18;
+    --color-text-secondary: #5f5e5a;
+    --color-border-secondary: rgba(0,0,0,0.2);
+    --color-border-primary: rgba(0,0,0,0.35);
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-background-primary: #1c1c1a;
+      --color-background-secondary: #2a2a27;
+      --color-text-primary: #e8e6de;
+      --color-text-secondary: #9c9a92;
+      --color-border-secondary: rgba(255,255,255,0.2);
+      --color-border-primary: rgba(255,255,255,0.35);
+    }
+  }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-background-secondary);
+    color: var(--color-text-primary);
+    min-height: 100vh;
+    padding: 32px 16px;
+  }
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    background: var(--color-background-primary);
+    border-radius: 16px;
+    border: 0.5px solid var(--color-border-secondary);
+    padding: 28px 28px 20px;
+  }
+  h1 { font-size: 18px; font-weight: 500; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 20px; }
+  .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+  .filter-btn {
+    padding: 4px 12px; font-size: 12px;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: 20px; background: transparent;
+    color: var(--color-text-secondary); cursor: pointer; transition: all 0.15s;
+    font-family: var(--font-sans);
+  }
+  .filter-btn.active {
+    background: var(--color-background-secondary);
+    color: var(--color-text-primary);
+    border-color: var(--color-border-primary);
+  }
+  .legend { margin-left: auto; display: flex; gap: 14px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-secondary); }
+  .tooltip {
+    position: fixed;
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--color-text-primary);
+    max-width: 220px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+    z-index: 100;
+    line-height: 1.5;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+  }
+  svg text { font-family: var(--font-sans); }
+  .hint { margin-top: 10px; font-size: 11px; color: var(--color-text-secondary); text-align: center; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>MINT Ecosystem — Feedback Loop System Map</h1>
+  <p class="subtitle">Switzerland's MINT ecosystem: reinforcing and balancing feedback loops · Hover nodes for details · Click loop labels to highlight</p>
+
+  <div class="filter-row">
+    <button class="filter-btn active" onclick="setFilter('all',this)">All loops</button>
+    <button class="filter-btn" onclick="setFilter('R',this)">Reinforcing only</button>
+    <button class="filter-btn" onclick="setFilter('B',this)">Balancing only</button>
+    <div class="legend">
+      <div class="legend-item"><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="#185FA5" opacity="0.85"/></svg> Node</div>
+      <div class="legend-item"><svg width="20" height="12"><circle cx="10" cy="6" r="5" fill="#185FA5" opacity="0.85"/><text x="10" y="10" text-anchor="middle" font-size="7" fill="white" font-weight="600">R</text></svg> Reinforcing loop</div>
+      <div class="legend-item"><svg width="20" height="12"><circle cx="10" cy="6" r="5" fill="#888780" opacity="0.9"/><text x="10" y="10" text-anchor="middle" font-size="7" fill="white" font-weight="600">B</text></svg> Balancing loop</div>
+    </div>
+  </div>
+
+  <div id="tooltip" class="tooltip"></div>
+
+  <svg id="main-svg" width="100%" viewBox="0 0 780 620" style="display:block;">
+    <defs>
+      <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="#185FA5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+      <marker id="arr-neg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="#D85A30" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+    <g id="edges-layer"></g>
+    <g id="loops-layer"></g>
+    <g id="nodes-layer"></g>
+  </svg>
+  <p class="hint">+ = reinforcing relationship &nbsp;·&nbsp; − = counteracting relationship &nbsp;·&nbsp; Dashed circles = balancing loops &nbsp;·&nbsp; Solid circles = reinforcing loops</p>
+</div>
+
+<script>
+const NODES = [
+  { id:'funding',    x:390, y:80,  label:'Funding\nconcentration',   r:22, info:'R3: Consolidates resources, raises barriers for new entrants, self-reinforcing.' },
+  { id:'network',    x:220, y:130, label:'Network\ntrust',           r:18, info:'R2: Trust between actors enables collaboration and cross-sector work.' },
+  { id:'talent',     x:560, y:130, label:'Talent\npipeline',         r:20, info:'R1: Young people entering MINT — especially girls — sustain the ecosystem.' },
+  { id:'gender',     x:600, y:250, label:'Gender\ngap',              r:22, info:'R4: 10–15% female participation. Self-reinforcing via social norms and role model absence.' },
+  { id:'frag',       x:390, y:220, label:'Fragmentation\n& duplication', r:20, info:'R5: Disperses energy, generates cynicism, prevents coordination.' },
+  { id:'transp',     x:140, y:270, label:'Transparency\nresistance', r:18, info:'B1: Actors resist disclosure; informal actors threatened by visibility.' },
+  { id:'urgency',    x:270, y:310, label:'Political\nurgency decay', r:18, info:'B2: Short 4-year political cycles undermine long-term MINT investment.' },
+  { id:'curric',     x:510, y:330, label:'Curriculum\nvelocity lag', r:18, info:'B3: Curricula cannot update at AI speed; multi-year review processes delay change.' },
+  { id:'coord',      x:390, y:400, label:'Coordination\ninfra',      r:20, info:'Missing coordination infrastructure — no shared map, no bridge builders.' },
+  { id:'bridge',     x:200, y:430, label:'Bridge\nbuilders',         r:18, info:'Connectors who reduce transaction costs across networks — currently absent.' },
+  { id:'rolemod',    x:580, y:430, label:'Role models\n& peers',     r:18, info:'Women-only peer groups and role models challenge the gender loop (attack on R4).' },
+  { id:'narrative',  x:390, y:530, label:'MINT\nnarrative',          r:22, info:'Reframing MINT as civic/social project rather than economic performance target.' },
+  { id:'visibility', x:140, y:450, label:'Ecosystem\nvisibility',    r:17, info:'Making the ecosystem legible via graph-based mapping — weakens B1 and R3.' },
+  { id:'timehorizon',x:640, y:360, label:'Time horizon\nmismatch',   r:17, info:'Politicians govern in 4yr cycles; companies face quarterly pressure; curricula need decades.' },
+];
+
+const LOOPS = [
+  { id:'R1', cx:530, cy:200, r:70, type:'R', label:'R1', color:'#185FA5', nodes:['talent','gender','rolemod'],   info:'Talent pipeline loop: girls enter STEM → role models form → more girls enter' },
+  { id:'R2', cx:240, cy:230, r:75, type:'R', label:'R2', color:'#185FA5', nodes:['network','transp','bridge'],   info:'Network trust loop: trust → collaboration → more trust (currently running slowly)' },
+  { id:'R3', cx:390, cy:150, r:80, type:'R', label:'R3', color:'#185FA5', nodes:['funding','frag','coord'],      info:'Funding concentration loop: incumbents dominate → new actors blocked → loop tightens' },
+  { id:'R4', cx:590, cy:290, r:65, type:'R', label:'R4', color:'#185FA5', nodes:['gender','talent','rolemod'],   info:'Gender gap loop: low female participation → no role models → lower participation' },
+  { id:'R5', cx:390, cy:300, r:72, type:'R', label:'R5', color:'#185FA5', nodes:['frag','coord','bridge'],       info:'Fragmentation loop: duplication → cynicism → less coordination → more fragmentation' },
+  { id:'B1', cx:200, cy:360, r:68, type:'B', label:'B1', color:'#5F5E5A', nodes:['transp','visibility','coord'], info:'Transparency resistance balancing loop — resists reform, goal-seeking to opacity' },
+  { id:'B2', cx:310, cy:390, r:65, type:'B', label:'B2', color:'#5F5E5A', nodes:['urgency','coord','narrative'], info:'Political urgency decay — short cycles resist long-term MINT strategy' },
+  { id:'B3', cx:530, cy:430, r:70, type:'B', label:'B3', color:'#5F5E5A', nodes:['curric','timehorizon','talent'],info:'Curriculum velocity lag — governance cannot keep pace with technological change' },
+];
+
+const EDGES = [
+  { from:'funding',    to:'frag',        type:'neg', sign:'-' },
+  { from:'frag',       to:'coord',       type:'neg', sign:'-' },
+  { from:'coord',      to:'network',     type:'pos', sign:'+' },
+  { from:'network',    to:'talent',      type:'pos', sign:'+' },
+  { from:'talent',     to:'funding',     type:'pos', sign:'+' },
+  { from:'gender',     to:'talent',      type:'neg', sign:'-' },
+  { from:'rolemod',    to:'gender',      type:'neg', sign:'-' },
+  { from:'talent',     to:'rolemod',     type:'pos', sign:'+' },
+  { from:'transp',     to:'coord',       type:'neg', sign:'-' },
+  { from:'visibility', to:'transp',      type:'neg', sign:'-' },
+  { from:'bridge',     to:'coord',       type:'pos', sign:'+' },
+  { from:'bridge',     to:'frag',        type:'neg', sign:'-' },
+  { from:'urgency',    to:'coord',       type:'neg', sign:'-' },
+  { from:'curric',     to:'talent',      type:'neg', sign:'-' },
+  { from:'timehorizon',to:'curric',      type:'neg', sign:'-' },
+  { from:'timehorizon',to:'urgency',     type:'neg', sign:'-' },
+  { from:'narrative',  to:'gender',      type:'neg', sign:'-' },
+  { from:'narrative',  to:'urgency',     type:'pos', sign:'+' },
+  { from:'coord',      to:'bridge',      type:'pos', sign:'+' },
+  { from:'network',    to:'bridge',      type:'pos', sign:'+' },
+];
+
+const nodeMap = {};
+NODES.forEach(n => nodeMap[n.id] = n);
+let activeFilter = 'all';
+let highlightedLoop = null;
+
+function dist(x1,y1,x2,y2){ return Math.sqrt((x2-x1)**2+(y2-y1)**2); }
+
+function edgePath(from, to) {
+  const n1 = nodeMap[from], n2 = nodeMap[to];
+  const [x1,y1] = [n1.x, n1.y], [x2,y2] = [n2.x, n2.y];
+  const d = dist(x1,y1,x2,y2);
+  const ux=(x2-x1)/d, uy=(y2-y1)/d;
+  const sx=x1+ux*(n1.r+2), sy=y1+uy*(n1.r+2);
+  const ex=x2-ux*(n2.r+6), ey=y2-uy*(n2.r+6);
+  const mx=(sx+ex)/2-uy*18, my=(sy+ey)/2+ux*18;
+  return `M${sx},${sy} Q${mx},${my} ${ex},${ey}`;
+}
+
+function isEdgeInLoop(edge, loopId) {
+  const loop = LOOPS.find(l=>l.id===loopId);
+  return loop ? loop.nodes.includes(edge.from) || loop.nodes.includes(edge.to) : false;
+}
+
+function render() {
+  const edgesLayer = document.getElementById('edges-layer');
+  const nodesLayer = document.getElementById('nodes-layer');
+  const loopsLayer = document.getElementById('loops-layer');
+  edgesLayer.innerHTML = ''; nodesLayer.innerHTML = ''; loopsLayer.innerHTML = '';
+
+  LOOPS.forEach(loop => {
+    if (activeFilter !== 'all' && loop.type !== activeFilter) return;
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.style.cursor = 'pointer';
+    const isHL = highlightedLoop === loop.id;
+
+    const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx', loop.cx); c.setAttribute('cy', loop.cy); c.setAttribute('r', loop.r);
+    c.setAttribute('fill', isHL ? (loop.type==='R' ? '#E6F1FB' : '#F1EFE8') : 'none');
+    c.setAttribute('stroke', loop.color);
+    c.setAttribute('stroke-width', isHL ? 1.5 : 0.8);
+    c.setAttribute('stroke-dasharray', loop.type==='R' ? '0' : '5 3');
+    c.setAttribute('opacity', isHL ? '1' : '0.55');
+    g.appendChild(c);
+
+    const lb = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    lb.setAttribute('cx', loop.cx); lb.setAttribute('cy', loop.cy); lb.setAttribute('r', 14);
+    lb.setAttribute('fill', loop.color); lb.setAttribute('opacity', isHL ? '1' : '0.75');
+    g.appendChild(lb);
+
+    const lt = document.createElementNS('http://www.w3.org/2000/svg','text');
+    lt.setAttribute('x', loop.cx); lt.setAttribute('y', loop.cy+1);
+    lt.setAttribute('text-anchor','middle'); lt.setAttribute('dominant-baseline','central');
+    lt.setAttribute('fill','white'); lt.setAttribute('font-size','11'); lt.setAttribute('font-weight','600');
+    lt.textContent = loop.label;
+    g.appendChild(lt);
+
+    g.addEventListener('click', () => { highlightedLoop = highlightedLoop===loop.id ? null : loop.id; render(); });
+    g.addEventListener('mouseenter', e => showTooltip(e, '<b>'+loop.label+'</b>: '+loop.info));
+    g.addEventListener('mouseleave', hideTooltip);
+    loopsLayer.appendChild(g);
+  });
+
+  EDGES.forEach(edge => {
+    const hlEdge = highlightedLoop ? isEdgeInLoop(edge, highlightedLoop) : true;
+    const filterOk = activeFilter === 'all' ? true :
+      activeFilter === 'R' ? LOOPS.filter(l=>l.type==='R').some(l=>l.nodes.includes(edge.from)||l.nodes.includes(edge.to)) :
+      LOOPS.filter(l=>l.type==='B').some(l=>l.nodes.includes(edge.from)||l.nodes.includes(edge.to));
+    if (!filterOk) return;
+
+    const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+    p.setAttribute('d', edgePath(edge.from, edge.to));
+    p.setAttribute('fill','none');
+    const col = edge.type==='neg' ? '#D85A30' : '#378ADD';
+    p.setAttribute('stroke', col);
+    p.setAttribute('stroke-width', hlEdge ? 1.2 : 0.5);
+    p.setAttribute('opacity', hlEdge ? 0.85 : 0.2);
+    p.setAttribute('marker-end', edge.type==='neg' ? 'url(#arr-neg)' : 'url(#arr-r)');
+    edgesLayer.appendChild(p);
+
+    const n1=nodeMap[edge.from], n2=nodeMap[edge.to];
+    const d=dist(n1.x,n1.y,n2.x,n2.y);
+    const ux=(n2.x-n1.x)/d, uy=(n2.y-n1.y)/d;
+    const mx=(n1.x+n2.x)/2-uy*18, my=(n1.y+n2.y)/2+ux*18;
+    const st=document.createElementNS('http://www.w3.org/2000/svg','text');
+    st.setAttribute('x',mx); st.setAttribute('y',my);
+    st.setAttribute('text-anchor','middle'); st.setAttribute('dominant-baseline','central');
+    st.setAttribute('fill',col); st.setAttribute('font-size','10'); st.setAttribute('font-weight','700');
+    st.setAttribute('opacity', hlEdge ? '1' : '0.15');
+    st.textContent = edge.sign;
+    edgesLayer.appendChild(st);
+  });
+
+  NODES.forEach(node => {
+    const isInHL = highlightedLoop ? (LOOPS.find(l=>l.id===highlightedLoop)?.nodes.includes(node.id) ?? false) : true;
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.style.cursor = 'pointer';
+
+    const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx', node.x); c.setAttribute('cy', node.y); c.setAttribute('r', node.r);
+    c.setAttribute('fill', isInHL ? '#185FA5' : '#B5D4F4');
+    c.setAttribute('stroke','#0C447C'); c.setAttribute('stroke-width','0.5');
+    c.setAttribute('opacity', isInHL ? '0.9' : '0.5');
+    g.appendChild(c);
+
+    node.label.split('\n').forEach((line, i, arr) => {
+      const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+      const yOff = (i-(arr.length-1)/2)*12;
+      t.setAttribute('x', node.x); t.setAttribute('y', node.y+yOff+1);
+      t.setAttribute('text-anchor','middle'); t.setAttribute('dominant-baseline','central');
+      t.setAttribute('fill', isInHL ? 'white' : '#185FA5');
+      t.setAttribute('font-size','10'); t.setAttribute('font-weight','500');
+      t.textContent = line;
+      g.appendChild(t);
+    });
+
+    g.addEventListener('mouseenter', e => showTooltip(e, '<b>'+node.label.replace('\n',' ')+'</b><br>'+node.info));
+    g.addEventListener('mouseleave', hideTooltip);
+    nodesLayer.appendChild(g);
+  });
+}
+
+function showTooltip(e, html) {
+  const tt = document.getElementById('tooltip');
+  tt.innerHTML = html;
+  tt.style.opacity = '1';
+  let tx = e.clientX + 14, ty = e.clientY + 14;
+  if (tx + 240 > window.innerWidth) tx = e.clientX - 240;
+  tt.style.left = tx + 'px'; tt.style.top = ty + 'px';
+}
+function hideTooltip() { document.getElementById('tooltip').style.opacity = '0'; }
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+render();
+</script>
+</body>
+</html>
